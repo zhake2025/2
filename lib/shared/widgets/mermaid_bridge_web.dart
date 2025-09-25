@@ -2,7 +2,15 @@
 import 'dart:async';
 import 'dart:html' as html;
 import 'dart:js_util' as js_util;
-import 'dart:ui' as ui; // ignore: uri_does_not_exist
+@JS()
+import 'package:js/js.dart';
+import 'dart:html' show Element;
+
+@JS('window.flutterWebRenderer')
+external set flutterWebRenderer(String renderer);
+
+@JS('flutter_inappwebview.callHandler')
+external void registerViewFactory(String viewType, Function(int) handler);
 import 'package:flutter/widgets.dart';
 
 class MermaidViewHandle {
@@ -37,7 +45,7 @@ MermaidViewHandle? createMermaidView(String code, bool dark, {Map<String, String
   final viewType = 'mermaid-view-${DateTime.now().microsecondsSinceEpoch}-${_viewSeq++}';
   container.id = viewType;
   // ignore: undefined_prefixed_name
-  ui.platformViewRegistry.registerViewFactory(viewType, (int id) => container);
+  registerViewFactory(viewType, (int id) => container);
   _containers[viewType] = container;
 
   // Ensure Mermaid script is present, then initialize and render this node.
