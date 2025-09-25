@@ -1,10 +1,8 @@
 // ignore_for_file: avoid_web_libraries_in_flutter
-library mermaid_bridge;
-
 import 'dart:async';
 import 'dart:html' as html;
 import 'dart:js_util' as js_util;
-import 'dart:ui' as ui;
+import 'dart:ui' as ui; // ignore: uri_does_not_exist
 import 'package:flutter/widgets.dart';
 
 class MermaidViewHandle {
@@ -38,7 +36,6 @@ MermaidViewHandle? createMermaidView(String code, bool dark, {Map<String, String
 
   final viewType = 'mermaid-view-${DateTime.now().microsecondsSinceEpoch}-${_viewSeq++}';
   container.id = viewType;
-  // ignore: undefined_prefixed_name
   // ignore: undefined_prefixed_name
   ui.platformViewRegistry.registerViewFactory(viewType, (int id) => container);
   _containers[viewType] = container;
