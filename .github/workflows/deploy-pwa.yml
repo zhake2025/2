@@ -1,0 +1,67 @@
+name: Deploy Kelivo PWA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+    
+    - name: Setup Flutter
+      uses: subosito/flutter-action@v2
+      with:
+        flutter-version: '3.24.5'
+        channel: 'stable'
+        cache: true
+    
+    - name: Verify Flutter installation
+      run: |
+        flutter --version
+        flutter doctor -v
+    
+    - name: Enable web support
+      run: flutter config --enable-web
+    
+    - name: Get dependencies
+      run: flutter pub get
+    
+    - name: Build web app
+      run: |
+        flutter build web \
+          --release \
+          --web-renderer html \
+          --base-href /1/
+    
+    - name: Check build output
+      run: |
+        echo "Build completed. Checking output..."
+        ls -la build/web/
+        echo "Build size: $(du -sh build/web | cut -f1)"
+        echo "File count: $(find build/web -type f | wc -l)"
+    
+    - name: Deploy to GitHub Pages
+      uses: peaceiris/actions-gh-pages@v3
+      with:
+        github_token: ${{ secrets.GITHUB_TOKEN }}
+        publish_dir: ./build/web
+        force_orphan: true
+        user_name: 'github-actions[bot]'
+        user_email: 'github-actions[bot]@users.noreply.github.com'
+        commit_message: 'Deploy Kelivo PWA'
+    
+    - name: Show deployment info
+      run: |
+        echo "🎉 Deployment completed!"
+        echo "📱 Your Kelivo PWA is now available at:"
+        echo "https://zhake2025.github.io/1/"
+        echo ""
+        echo "📋 Next steps:"
+        echo "1. Visit the URL above to test your PWA"
+        echo "2. Try installing it on your mobile device"
+        echo "3. Test offline functionality"

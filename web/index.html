@@ -1,0 +1,336 @@
+<!DOCTYPE html><html><head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="An LLM chat client.">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="kelivo">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png">
+
+  <title>Kelivo - AI聊天助手</title>
+  <link rel="manifest" href="manifest.json">
+  
+  <!-- PWA增强 -->
+  <meta name="theme-color" content="#0175C2">
+  <meta name="msapplication-TileColor" content="#0175C2">
+  <meta name="msapplication-TileImage" content="icons/Icon-144.png">
+  
+  <!-- iOS PWA支持 -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" sizes="152x152" href="icons/Icon-152.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/Icon-192.png">
+  
+  <!-- 预加载关键资源 -->
+  <link rel="preload" href="flutter_bootstrap.js" as="script">
+  <link rel="preload" href="main.dart.js" as="script">
+  
+  <!-- PWA工具脚本 -->
+  <script src="pwa-utils.js"></script>
+  <script src="qr-scanner.js"></script>
+  
+  
+  <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
+  
+  
+  
+  
+  <style id="splash-screen-style">
+    html {
+      height: 100%
+    }
+
+    body {
+      margin: 0;
+      min-height: 100%;
+      background-color: #FFFFFF;
+          background-size: 100% 100%;
+    }
+
+    .center {
+      margin: 0;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      -ms-transform: translate(-50%, -50%);
+      transform: translate(-50%, -50%);
+    }
+
+    .contain {
+      display:block;
+      width:100%; height:100%;
+      object-fit: contain;
+    }
+
+    .stretch {
+      display:block;
+      width:100%; height:100%;
+    }
+
+    .cover {
+      display:block;
+      width:100%; height:100%;
+      object-fit: cover;
+    }
+
+    .bottom {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      -ms-transform: translate(-50%, 0);
+      transform: translate(-50%, 0);
+    }
+
+    .bottomLeft {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+    }
+
+    .bottomRight {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      body {
+        background-color: #000000;
+          }
+    }
+  </style>
+  <script id="splash-screen-script">
+    function removeSplashFromWeb() {
+      document.getElementById("splash")?.remove();
+      document.getElementById("splash-branding")?.remove();
+      document.body.style.background = "transparent";
+    }
+  </script>
+</head>
+<body>
+  <picture id="splash">
+      <source srcset="splash/img/light-1x.png 1x, splash/img/light-2x.png 2x, splash/img/light-3x.png 3x, splash/img/light-4x.png 4x" media="(prefers-color-scheme: light)">
+      <source srcset="splash/img/dark-1x.png 1x, splash/img/dark-2x.png 2x, splash/img/dark-3x.png 3x, splash/img/dark-4x.png 4x" media="(prefers-color-scheme: dark)">
+      <img class="center" aria-hidden="true" src="splash/img/light-1x.png" alt="">
+  </picture>
+  
+  
+  
+  <script src="flutter_bootstrap.js" async=""></script>
+  
+  <!-- PWA安装和Service Worker -->
+  <script>
+    // Service Worker注册
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js')
+          .then((registration) => {
+            console.log('SW registered: ', registration);
+            
+            // 检查更新
+            registration.addEventListener('updatefound', () => {
+              const newWorker = registration.installing;
+              newWorker.addEventListener('statechange', () => {
+                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                  // 有新版本可用
+                  if (confirm('发现新版本，是否立即更新？')) {
+                    newWorker.postMessage({ type: 'SKIP_WAITING' });
+                    window.location.reload();
+                  }
+                }
+              });
+            });
+          })
+          .catch((registrationError) => {
+            console.log('SW registration failed: ', registrationError);
+          });
+      });
+    }
+
+    // PWA安装提示
+    let deferredPrompt;
+    let installButton;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      console.log('PWA install prompt available');
+      e.preventDefault();
+      deferredPrompt = e;
+      
+      // 显示安装按钮
+      showInstallButton();
+    });
+
+    function showInstallButton() {
+      // 创建安装按钮
+      if (!installButton) {
+        installButton = document.createElement('button');
+        installButton.innerHTML = '📱 安装应用';
+        installButton.style.cssText = `
+          position: fixed;
+          bottom: 20px;
+          right: 20px;
+          z-index: 9999;
+          background: #0175C2;
+          color: white;
+          border: none;
+          border-radius: 25px;
+          padding: 12px 20px;
+          font-size: 14px;
+          font-weight: 600;
+          cursor: pointer;
+          box-shadow: 0 4px 12px rgba(1, 117, 194, 0.3);
+          transition: all 0.3s ease;
+        `;
+        
+        installButton.addEventListener('mouseenter', () => {
+          installButton.style.transform = 'translateY(-2px)';
+          installButton.style.boxShadow = '0 6px 16px rgba(1, 117, 194, 0.4)';
+        });
+        
+        installButton.addEventListener('mouseleave', () => {
+          installButton.style.transform = 'translateY(0)';
+          installButton.style.boxShadow = '0 4px 12px rgba(1, 117, 194, 0.3)';
+        });
+        
+        installButton.addEventListener('click', installPWA);
+        document.body.appendChild(installButton);
+      }
+      
+      installButton.style.display = 'block';
+    }
+
+    function installPWA() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then((choiceResult) => {
+          if (choiceResult.outcome === 'accepted') {
+            console.log('User accepted the PWA install prompt');
+            hideInstallButton();
+          } else {
+            console.log('User dismissed the PWA install prompt');
+          }
+          deferredPrompt = null;
+        });
+      }
+    }
+
+    function hideInstallButton() {
+      if (installButton) {
+        installButton.style.display = 'none';
+      }
+    }
+
+    // 检测是否已安装
+    window.addEventListener('appinstalled', (evt) => {
+      console.log('PWA was installed');
+      hideInstallButton();
+    });
+
+    // iOS Safari安装提示
+    function isIOS() {
+      return /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    }
+
+    function isInStandaloneMode() {
+      return window.navigator.standalone === true;
+    }
+
+    if (isIOS() && !isInStandaloneMode()) {
+      // 显示iOS安装提示
+      setTimeout(() => {
+        const iosPrompt = document.createElement('div');
+        iosPrompt.innerHTML = `
+          <div style="
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 16px;
+            text-align: center;
+            z-index: 10000;
+            font-size: 14px;
+            line-height: 1.4;
+          ">
+            <div>📱 安装Kelivo到主屏幕</div>
+            <div style="margin-top: 8px; font-size: 12px; opacity: 0.8;">
+              点击 <span style="font-weight: bold;">分享</span> 按钮，然后选择 <span style="font-weight: bold;">"添加到主屏幕"</span>
+            </div>
+            <button onclick="this.parentElement.remove()" style="
+              margin-top: 12px;
+              background: #0175C2;
+              color: white;
+              border: none;
+              border-radius: 6px;
+              padding: 8px 16px;
+              font-size: 12px;
+            ">知道了</button>
+          </div>
+        `;
+        document.body.appendChild(iosPrompt);
+      }, 3000);
+    }
+
+    // 网络状态监听
+    window.addEventListener('online', () => {
+      console.log('Network: online');
+      document.body.classList.remove('offline');
+    });
+
+    window.addEventListener('offline', () => {
+      console.log('Network: offline');
+      document.body.classList.add('offline');
+    });
+
+    // 性能监控
+    window.addEventListener('load', () => {
+      if ('performance' in window) {
+        const perfData = performance.getEntriesByType('navigation')[0];
+        console.log('Page load time:', perfData.loadEventEnd - perfData.fetchStart, 'ms');
+      }
+    });
+  </script>
+
+  <!-- 离线样式 -->
+  <style>
+    .offline {
+      filter: grayscale(0.5);
+    }
+    
+    .offline::before {
+      content: '🔌 离线模式';
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      background: #ff6b6b;
+      color: white;
+      text-align: center;
+      padding: 8px;
+      font-size: 12px;
+      z-index: 10001;
+    }
+  </style>
+
+</body></html>

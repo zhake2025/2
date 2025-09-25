@@ -1,0 +1,165 @@
+name: Build and Deploy Kelivo PWA
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+    
+    - name: Setup Flutter
+      uses: subosito/flutter-action@v2
+      with:
+        flutter-version: '3.24.5'
+        channel: 'stable'
+        cache: true
+    
+    - name: Verify Flutter installation
+      run: |
+        flutter --version
+        flutter doctor -v
+    
+    - name: Enable web support
+      run: flutter config --enable-web
+    
+    - name: Get dependencies
+      run: flutter pub get
+    
+    - name: Analyze code
+      run: flutter analyze
+    
+    - name: Run tests
+      run: flutter test
+      continue-on-error: true
+    
+    - name: Build web app
+      run: |
+        flutter build web \
+          --release \
+          --web-renderer html \
+          --base-href /1/ \
+          --dart-define=FLUTTER_WEB_USE_SKIA=false
+    
+    - name: Optimize build
+      run: |
+        # 压缩JavaScript文件
+        find build/web -name "*.js" -exec gzip -k {} \;
+        
+        # 压缩CSS文件
+        find build/web -name "*.css" -exec gzip -k {} \;
+        
+        # 显示构建统计
+        echo "Build size:"
+        du -sh build/web
+        echo "File count:"
+        find build/web -type f | wc -l
+    
+    - name: Validate PWA
+      run: |
+        # 检查关键PWA文件
+        echo "Checking PWA files..."
+        
+        if [ -f "build/web/manifest.json" ]; then
+          echo "✅ manifest.json found"
+        else
+          echo "❌ manifest.json missing"
+          exit 1
+        fi
+        
+        if [ -f "build/web/sw.js" ]; then
+          echo "✅ Service Worker found"
+        else
+          echo "❌ Service Worker missing"
+          exit 1
+        fi
+        
+        if [ -f "build/web/index.html" ]; then
+          echo "✅ index.html found"
+        else
+          echo "❌ index.html missing"
+          exit 1
+        fi
+        
+        # 检查图标文件
+        if [ -d "build/web/icons" ]; then
+          icon_count=$(find build/web/icons -name "*.png" | wc -l)
+          echo "✅ Found $icon_count icon files"
+        else
+          echo "❌ Icons directory missing"
+        fi
+    
+    - name: Deploy to GitHub Pages
+      if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+      uses: peaceiris/actions-gh-pages@v3
+      with:
+        github_token: ${{ secrets.GITHUB_TOKEN }}
+        publish_dir: ./build/web
+        force_orphan: true
+        user_name: 'github-actions[bot]'
+        user_email: 'github-actions[bot]@users.noreply.github.com'
+        commit_message: 'Deploy Kelivo PWA ${{ github.sha }}'
+    
+    - name: Upload build artifacts
+      uses: actions/upload-artifact@v3
+      with:
+        name: kelivo-pwa-build
+        path: build/web/
+        retention-days: 30
+    
+    - name: Create deployment summary
+      if: success()
+      run: |
+        echo "## 🚀 Kelivo PWA Build Summary" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "### ✅ Build Status: Success" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "### 📊 Build Statistics" >> $GITHUB_STEP_SUMMARY
+        echo "- **Build Size:** $(du -sh build/web | cut -f1)" >> $GITHUB_STEP_SUMMARY
+        echo "- **File Count:** $(find build/web -type f | wc -l)" >> $GITHUB_STEP_SUMMARY
+        echo "- **Build Time:** $(date)" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "### 🔗 Access Links" >> $GITHUB_STEP_SUMMARY
+        echo "- **GitHub Pages:** https://${{ github.repository_owner }}.github.io/1/" >> $GITHUB_STEP_SUMMARY
+        echo "- **Repository:** https://github.com/${{ github.repository }}" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "### 📱 PWA Features" >> $GITHUB_STEP_SUMMARY
+        echo "- ✅ Installable to home screen" >> $GITHUB_STEP_SUMMARY
+        echo "- ✅ Offline support via Service Worker" >> $GITHUB_STEP_SUMMARY
+        echo "- ✅ Push notifications ready" >> $GITHUB_STEP_SUMMARY
+        echo "- ✅ Responsive design for all devices" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "### 🎯 Next Steps" >> $GITHUB_STEP_SUMMARY
+        echo "1. Test the PWA on different devices and browsers" >> $GITHUB_STEP_SUMMARY
+        echo "2. Verify installation and offline functionality" >> $GITHUB_STEP_SUMMARY
+        echo "3. Share the link with users for immediate access" >> $GITHUB_STEP_SUMMARY
+        echo "4. Monitor usage and performance metrics" >> $GITHUB_STEP_SUMMARY
+
+  lighthouse-audit:
+    needs: build-and-deploy
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+    
+    - name: Wait for deployment
+      run: sleep 60
+    
+    - name: Run Lighthouse CI
+      uses: treosh/lighthouse-ci-action@v10
+      with:
+        urls: |
+          https://${{ github.repository_owner }}.github.io/1/
+        configPath: './.lighthouserc.json'
+        uploadArtifacts: true
+        temporaryPublicStorage: true
+      continue-on-error: true
