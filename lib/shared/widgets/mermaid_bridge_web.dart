@@ -1,18 +1,11 @@
 // ignore_for_file: avoid_web_libraries_in_flutter
+library mermaid_bridge;
+
 import 'dart:async';
 import 'dart:html' as html;
 import 'dart:js_util' as js_util;
+import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
-import 'package:js/js.dart';
-
-@JS()
-library mermaid_bridge;
-
-@JS('window.flutterWebRenderer')
-external set flutterWebRenderer(String renderer);
-
-@JS('flutter_inappwebview.callHandler')
-external void registerViewFactory(String viewType, Function(int) handler);
 
 class MermaidViewHandle {
   final Widget widget;
@@ -46,7 +39,8 @@ MermaidViewHandle? createMermaidView(String code, bool dark, {Map<String, String
   final viewType = 'mermaid-view-${DateTime.now().microsecondsSinceEpoch}-${_viewSeq++}';
   container.id = viewType;
   // ignore: undefined_prefixed_name
-  registerViewFactory(viewType, (int id) => container);
+  // ignore: undefined_prefixed_name
+  ui.platformViewRegistry.registerViewFactory(viewType, (int id) => container);
   _containers[viewType] = container;
 
   // Ensure Mermaid script is present, then initialize and render this node.
