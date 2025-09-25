@@ -2,16 +2,17 @@
 import 'dart:async';
 import 'dart:html' as html;
 import 'dart:js_util' as js_util;
-@JS()
+import 'package:flutter/widgets.dart';
 import 'package:js/js.dart';
-import 'dart:html' show Element;
+
+@JS()
+library mermaid_bridge;
 
 @JS('window.flutterWebRenderer')
 external set flutterWebRenderer(String renderer);
 
 @JS('flutter_inappwebview.callHandler')
 external void registerViewFactory(String viewType, Function(int) handler);
-import 'package:flutter/widgets.dart';
 
 class MermaidViewHandle {
   final Widget widget;
