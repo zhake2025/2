@@ -82,4 +82,4 @@ This project is licensed under the AGPL-3.0 License - see the [LICENSE](LICENSE)
 
 <div align="center">
 Made with ❤️ using Flutter
-</div>
+</div># 2
